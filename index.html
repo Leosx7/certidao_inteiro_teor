@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CertidãoAlerta — Controle de Prazos de Certidões de Inteiro Teor</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Animações suaves */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes pulseScan {
+      0%, 100% { top: 0%; }
+      50% { top: 92%; }
+    }
+    .scanner-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #2563eb, transparent);
+      box-shadow: 0 0 12px #2563eb;
+      animation: pulseScan 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <div id="authGate" class="fixed inset-0 z-[70] bg-slate-950/95 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-7">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="bg-blue-600 p-3 rounded-xl text-white"><i data-lucide="file-check-2" class="w-6 h-6"></i></div>
+        <div><h2 class="text-xl font-bold text-slate-900">CertidãoAlerta</h2><p class="text-sm text-slate-500">Acesse seus documentos com segurança</p></div>
+      </div>
+      <form id="authForm" class="space-y-4" onsubmit="event.preventDefault(); entrar();">
+        <div><label for="authEmail" class="block text-sm font-medium text-slate-700 mb-1">E-mail</label><input id="authEmail" type="email" autocomplete="username" required class="w-full px-3.5 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="seu@email.com"></div>
+        <div><label for="authPassword" class="block text-sm font-medium text-slate-700 mb-1">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required class="w-full px-3.5 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Mínimo de 8 caracteres"></div>
+        <button id="btnEntrar" type="submit" class="w-full px-4 py-3 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white">Entrar</button>
+        <button id="btnCadastrar" type="button" onclick="cadastrarConta()" class="w-full px-4 py-3 rounded-xl text-sm font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700">Criar minha conta</button>
+      </form>
+      <p id="authFeedback" role="status" aria-live="polite" class="text-sm mt-4 text-slate-600"></p>
+      <p class="text-xs text-slate-400 mt-5">Os dados e PDFs são privados e vinculados à conta autenticada.</p>
+    </div>
+  </div>
+
+
+  <!-- Barra Superior / Cabeçalho -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-blue-600 p-2.5 rounded-xl shadow-inner flex items-center justify-center">
+          <i data-lucide="file-check-2" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-xl font-bold tracking-tight text-white">CertidãoAlerta</h1>
+            <span class="text-xs font-medium bg-slate-800 text-blue-300 border border-slate-700 px-2.5 py-0.5 rounded-full">
+              Validade: 30 dias corridos
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Cadastro, armazenamento seguro e monitoramento preventivo de Certidões de Inteiro Teor
+          </p>
+        </div>
+      </div>
+
+      <!-- Botões de Ação Global -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="hidden lg:flex items-center gap-1.5 text-xs text-slate-400 bg-slate-800/80 px-3 py-2 rounded-lg border border-slate-700/80 mr-1">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-400"></i>
+          <span>Data Base: <strong id="dataBasePainel" class="text-slate-200">--/--/----</strong></span>
+        </div>
+
+        <button
+          onclick="simularCronAlertas()"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+          title="Visualizar as certidões que vencem em breve"
+        >
+          <i data-lucide="bell-ring" class="w-4 h-4 text-amber-400"></i>
+          <span>Prévia de Alertas Pendentes</span>
+        </button>
+
+        <button id="btnLogout" onclick="sair()" class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          <i data-lucide="log-out" class="w-4 h-4"></i><span>Sair</span>
+        </button>
+        <button
+          onclick="abrirModalUpload()"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition cursor-pointer"
+        >
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Nova Certidão (Upload)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Cards de Resumo (KPIs) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Total -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Monitoradas</p>
+          <p id="kpiTotal" class="text-3xl font-bold text-slate-900 mt-1.5">0</p>
+          <p class="text-xs text-slate-500 mt-1">Certidões ativas no acervo</p>
+        </div>
+        <div class="p-3 bg-slate-100 rounded-xl text-slate-700">
+          <i data-lucide="files" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <!-- Vigentes -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Vigentes</p>
+            <span class="text-[11px] font-medium bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">&gt; 7 dias</span>
+          </div>
+          <p id="kpiVigentes" class="text-3xl font-bold text-emerald-700 mt-1.5">0</p>
+          <p class="text-xs text-slate-500 mt-1">Prazo confortável para protocolo</p>
+        </div>
+        <div class="p-3 bg-emerald-50 rounded-xl text-emerald-600">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <!-- Atenção / Vencendo em breve -->
+      <div class="bg-white rounded-2xl p-5 border border-amber-200/80 shadow-sm flex items-start justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <p class="text-xs font-semibold uppercase tracking-wider text-amber-700">Vencendo em Breve</p>
+            <span class="text-[11px] font-medium bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full border border-amber-200">1 a 7 dias</span>
+          </div>
+          <p id="kpiAtencao" class="text-3xl font-bold text-amber-600 mt-1.5">0</p>
+          <p class="text-xs text-slate-500 mt-1">Marcos de alerta cadastrados no painel</p>
+        </div>
+        <div class="p-3 bg-amber-50 rounded-xl text-amber-600">
+          <i data-lucide="clock-alert" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <!-- Vencidas -->
+      <div class="bg-white rounded-2xl p-5 border border-rose-200/80 shadow-sm flex items-start justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <p class="text-xs font-semibold uppercase tracking-wider text-rose-700">Vencidas</p>
+            <span class="text-[11px] font-medium bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full border border-rose-200">&le; 0 dias</span>
+          </div>
+          <p id="kpiVencidas" class="text-3xl font-bold text-rose-600 mt-1.5">0</p>
+          <p class="text-xs text-slate-500 mt-1">Necessitam nova emissão</p>
+        </div>
+        <div class="p-3 bg-rose-50 rounded-xl text-rose-600">
+          <i data-lucide="alert-octagon" class="w-5 h-5"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- Barra de Filtros e Busca -->
+    <section class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <!-- Abas de Status -->
+      <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl" id="filterTabs">
+        <button data-filter="todas" onclick="setFiltroStatus('todas')" class="tab-btn active px-3.5 py-1.5 rounded-lg text-sm font-medium bg-white text-slate-900 shadow-sm transition cursor-pointer">
+          Todas
+        </button>
+        <button data-filter="vigente" onclick="setFiltroStatus('vigente')" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          Vigentes
+        </button>
+        <button data-filter="atencao" onclick="setFiltroStatus('atencao')" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          Vencendo em Breve
+        </button>
+        <button data-filter="vencida" onclick="setFiltroStatus('vencida')" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          Vencidas
+        </button>
+      </div>
+
+      <!-- Campo de Busca -->
+      <div class="relative w-full md:w-80">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input
+          type="text"
+          id="inputBusca"
+          oninput="renderizarTabela()"
+          placeholder="Buscar cliente, matrícula ou cartório..."
+          class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+        />
+      </div>
+    </section>
+
+    <!-- Tabela Principal de Monitoramento -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/90 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <th class="py-3.5 px-5">Cliente / Processo</th>
+              <th class="py-3.5 px-4">Matrícula &amp; Cartório</th>
+              <th class="py-3.5 px-4">Emissão</th>
+              <th class="py-3.5 px-4">Vencimento (+30d)</th>
+              <th class="py-3.5 px-4 w-48">Prazo Restante</th>
+              <th class="py-3.5 px-4">Régua de Alertas</th>
+              <th class="py-3.5 px-5 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaCertidoes" class="divide-y divide-slate-100 text-sm">
+            <!-- Preenchido via JavaScript -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Estado Vazio -->
+      <div id="emptyState" class="hidden py-12 px-4 text-center">
+        <div class="inline-flex p-3 rounded-full bg-slate-100 text-slate-400 mb-3">
+          <i data-lucide="file-search" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-sm font-semibold text-slate-900">Nenhuma certidão encontrada</h3>
+        <p class="text-xs text-slate-500 mt-1">Tente ajustar os filtros ou faça o upload de uma nova certidão.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: UPLOAD E CONFERÊNCIA DE CERTIDÃO                            -->
+  <!-- ===================================================================== -->
+  <div id="modalUpload" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-5xl w-full overflow-hidden animate-fade-in my-auto">
+      <!-- Topo do Modal -->
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="scan-text" class="w-5 h-5 text-blue-400"></i>
+          <div>
+            <h2 class="text-base font-semibold">Anexar e Conferir Certidão de Inteiro Teor</h2>
+            <p class="text-xs text-slate-400">Anexe o documento e confira manualmente a data de emissão; o vencimento é calculado automaticamente</p>
+          </div>
+        </div>
+        <button onclick="fecharModalUpload()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Corpo Dividido (Documento à Esquerda | Formulário Conferência à Direita) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 max-h-[82vh] overflow-y-auto">
+        
+        <!-- Coluna Esquerda: Seleção e Pré-visualização do Documento -->
+        <div class="lg:col-span-6 p-6 bg-slate-50 flex flex-col gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">1. Documento Original (PDF / Imagem)</span>
+            <button
+              type="button"
+              onclick="carregarCertidaoExemplo()"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-1.5 rounded-lg transition cursor-pointer"
+            >
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              Preencher campos com exemplo (demonstração)
+            </button>
+          </div>
+
+          <!-- Área de Upload -->
+          <label class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-white rounded-xl p-4 text-center cursor-pointer transition group">
+            <input type="file" id="arquivoPdfInput" accept="application/pdf,image/jpeg,image/png" class="hidden" onchange="processarArquivoUsuario(event)" />
+            <div class="flex items-center justify-center gap-3">
+              <div class="p-2 bg-slate-100 group-hover:bg-blue-50 text-slate-600 group-hover:text-blue-600 rounded-lg transition">
+                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+              </div>
+              <div class="text-left">
+                <p class="text-sm font-medium text-slate-700 group-hover:text-blue-700">Clique para anexar o PDF ou imagem da certidão</p>
+                <p class="text-xs text-slate-400">PDF ou imagem (até 20 MB). A leitura OCR/IA ainda não está conectada</p>
+              </div>
+            </div>
+          </label>
+
+          <!-- Visualizador Simulado / Real do Documento -->
+          <div class="relative flex-1 min-h-[320px] bg-white border border-slate-200 rounded-xl shadow-inner p-5 overflow-y-auto font-serif text-xs leading-relaxed text-slate-700">
+            <!-- Barra de Scanner durante processamento -->
+            <div id="scannerOverlay" class="hidden absolute inset-0 bg-blue-950/10 backdrop-blur-[1px] z-10 flex flex-col items-center justify-center">
+              <div class="scanner-line"></div>
+              <div class="bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-sans">
+                <i data-lucide="loader-2" class="w-4 h-4 animate-spin text-blue-400"></i>
+                <span>Lendo texto e convertendo datas por extenso...</span>
+              </div>
+            </div>
+
+            <!-- Placeholder Inicial -->
+            <div id="docPlaceholder" class="h-full flex flex-col items-center justify-center text-center text-slate-400 font-sans py-10">
+              <i data-lucide="file-text" class="w-10 h-10 mb-2 text-slate-300"></i>
+              <p class="text-sm font-medium text-slate-500">Nenhum documento carregado</p>
+              <p class="text-xs max-w-xs mt-1">Anexe um PDF ou imagem. A leitura automática por OCR/IA ainda não está conectada; confira e preencha os campos manualmente.</p>
+            </div>
+
+            <!-- Conteúdo Simulado de Certidão de Inteiro Teor -->
+            <div id="docSimuladoTexto" class="hidden space-y-3">
+              <div class="text-center border-b border-slate-200 pb-2 font-sans">
+                <p class="font-bold text-slate-900 uppercase text-xs">2º Oficial de Registro de Imóveis da Comarca de Teresina - PI</p>
+                <p class="text-[11px] text-slate-500">CERTIDÃO DE INTEIRO TEOR DA MATRÍCULA Nº 84.312</p>
+              </div>
+              <p>
+                <strong>IMÓVEL:</strong> Lote de terreno urbano nº 14, da quadra "C", situado na Rua das Acácias, Bairro Jóquei, com área total de 360,00m², registrado originalmente em <strong>12 de março de 1998</strong>.
+              </p>
+              <p>
+                <strong>R.01-84.312 (14/08/2015):</strong> COMPRA E VENDA. Transmitente: Construtora Horizonte Ltda. Adquirente: Carlos Eduardo Mendes e sua esposa Mariana Costa Mendes.
+              </p>
+              <p>
+                <strong>AV.02-84.312 (22/09/2021):</strong> AVERBAÇÃO DE CONSTRUÇÃO de uma casa residencial com 215,40m² de área construída, conforme Habite-se nº 449/2021.
+              </p>
+              <div class="p-2.5 bg-amber-50 border-l-4 border-amber-500 rounded-r text-slate-900">
+                <p>
+                  <strong>CERTIFICO E DOU FÉ</strong> que a presente cópia reprográfica é reprodução fiel da matrícula nº 84.312. O referido é verdade e dou fé. Teresina/PI, <strong>emitida aos quinze dias do mês de novembro de dois mil e vinte e seis</strong>. Eu, Escrevente Autorizado, conferi e assino digitalmente.
+                </p>
+              </div>
+            </div>
+
+            <!-- Iframe para PDF Real enviado pelo usuário -->
+            <iframe id="docRealIframe" class="hidden w-full h-72 rounded-lg border-0"></iframe>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Conferência dos Dados Extraídos -->
+        <div class="lg:col-span-6 p-6 flex flex-col justify-between">
+          <form id="formNovaCertidao" onsubmit="salvarNovaCertidao(event)" class="space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">2. Conferência dos Dados &amp; Cálculo do Prazo</span>
+              <span id="badgeStatusIa" class="hidden text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                Data extraída com sucesso
+              </span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Cliente / Processo Vinculado *</label>
+              <input
+                type="text"
+                id="campoCliente"
+                required
+                placeholder="Ex: Carlos Eduardo Mendes — Escritura Compra e Venda"
+                class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Número da Matrícula *</label>
+                <input
+                  type="text"
+                  id="campoMatricula"
+                  required
+                  placeholder="Ex: 84.312"
+                  class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Cartório Emissor *</label>
+                <input
+                  type="text"
+                  id="campoCartorio"
+                  required
+                  placeholder="Ex: 2º Registro de Imóveis"
+                  class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Data de Emissão Identificada *</label>
+                <input
+                  type="date"
+                  id="campoDataEmissao"
+                  required
+                  onchange="recalcularVencimentoModal()"
+                  class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
+              </div>
+              <div class="bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2">
+                <span class="block text-[11px] font-medium text-blue-700">Vencimento (+30 dias corridos)</span>
+                <span id="textoVencimentoCalculado" class="text-sm font-bold text-blue-950">--/--/----</span>
+              </div>
+            </div>
+
+            <!-- Trecho conferido pelo usuário -->
+            <div id="boxEvidenciaIa" class="hidden bg-slate-50 border-l-4 border-blue-600 p-3 rounded-r-xl">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-800 flex items-center gap-1.5">
+                <i data-lucide="quote" class="w-3.5 h-3.5"></i>
+                Trecho conferido no documento:
+              </p>
+              <p id="textoTrechoIa" class="text-xs text-slate-600 italic mt-1"></p>
+            </div>
+
+            <!-- Régua de Notificação -->
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+              <p class="text-xs font-semibold text-slate-700 mb-1.5">Marcos de acompanhamento registrados (7, 3 e 1 dia):</p>
+              <div class="flex flex-wrap gap-2 text-xs text-slate-600">
+                <span class="inline-flex items-center gap-1 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> 7 dias antes
+                </span>
+                <span class="inline-flex items-center gap-1 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> 3 dias antes
+                </span>
+                <span class="inline-flex items-center gap-1 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> 1 dia antes
+                </span>
+              </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onclick="fecharModalUpload()"
+                class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition cursor-pointer"
+              >
+                <i data-lucide="bell-plus" class="w-4 h-4"></i>
+                Confirmar e Ativar Lembretes
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: SIMULAÇÃO DE ROTINA DE ALERTAS (CRON JOB DIÁRIO 08:00)       -->
+  <!-- ===================================================================== -->
+  <div id="modalCron" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden animate-fade-in">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="terminal" class="w-5 h-5 text-amber-400"></i>
+          <div>
+            <h2 class="text-base font-semibold">Prévia de Certidões Próximas do Vencimento</h2>
+            <p class="text-xs text-slate-400">Consulta dos registros que vencem nos próximos 7 dias; não envia mensagens externas</p>
+          </div>
+        </div>
+        <button onclick="fecharModalCron()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div id="cronLogContainer" class="space-y-3 max-h-80 overflow-y-auto">
+          <!-- Logs inseridos via JS -->
+        </div>
+
+        <div class="flex justify-end pt-2 border-t border-slate-100">
+          <button
+            onclick="fecharModalCron()"
+            class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer"
+          >
+            Concluir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: DETALHES E EVIDÊNCIA DO DOCUMENTO                            -->
+  <!-- ===================================================================== -->
+  <div id="modalDetalhes" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden animate-fade-in">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-base font-semibold flex items-center gap-2">
+          <i data-lucide="file-badge" class="w-5 h-5 text-blue-400"></i>
+          <span>Auditoria da Certidão</span>
+        </h3>
+        <button onclick="fecharModalDetalhes()" class="p-1 rounded-lg text-slate-400 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="detalhesConteudo" class="p-6 space-y-4 text-sm">
+        <!-- Preenchido via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Container de Notificações Toast -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DA APLICAÇÃO                                                   -->
+  <!-- ===================================================================== -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script>
+    // Chave publishable: foi projetada para uso no navegador; a proteção real é feita por Auth + RLS.
+    const SUPABASE_URL = 'https://ntvyldwardsefgqwojvy.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_5MYPDn3RoyXFdHgjnVR7fA_-GFdQs_N';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    let currentUser = null;
+    let certidoes = [];
+    let alertasPorCertidao = new Map();
+    let arquivoSelecionado = null;
+
+    function dataHojeISO() {
+      const agora = new Date();
+      const local = new Date(agora.getTime() - agora.getTimezoneOffset() * 60000);
+      return local.toISOString().slice(0, 10);
+    }
+    const DATA_BASE_STR = dataHojeISO();
+
+    function mostrarMensagemAuth(mensagem, erro = false) {
+      const el = document.getElementById('authFeedback');
+      el.textContent = mensagem || '';
+      el.className = `text-sm mt-4 ${erro ? 'text-rose-600' : 'text-slate-600'}`;
+    }
+
+    async function entrar() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const botao = document.getElementById('btnEntrar');
+      botao.disabled = true;
+      botao.textContent = 'Entrando...';
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      botao.disabled = false;
+      botao.textContent = 'Entrar';
+      if (error) mostrarMensagemAuth(error.message, true);
+    }
+
+    async function cadastrarConta() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      if (!email || password.length < 8) {
+        mostrarMensagemAuth('Informe um e-mail válido e uma senha com pelo menos 8 caracteres.', true);
+        return;
+      }
+      const botao = document.getElementById('btnCadastrar');
+      botao.disabled = true;
+      botao.textContent = 'Criando conta...';
+      const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+      botao.disabled = false;
+      botao.textContent = 'Criar minha conta';
+      if (error) {
+        mostrarMensagemAuth(error.message, true);
+        return;
+      }
+      if (data.session) {
+        mostrarMensagemAuth('Conta criada e acesso liberado.');
+      } else {
+        mostrarMensagemAuth('Conta criada. Confira seu e-mail para confirmar o cadastro e depois entre no painel.');
+      }
+    }
+
+    async function sair() {
+      await supabaseClient.auth.signOut();
+      currentUser = null;
+      certidoes = [];
+      alertasPorCertidao.clear();
+      renderizarTabela();
+      document.getElementById('authGate').classList.remove('hidden');
+      mostrarMensagemAuth('Você saiu da sua conta.');
+    }
+
+    async function inicializarApp(user) {
+      if (!user) return;
+      currentUser = user;
+      document.getElementById('authGate').classList.add('hidden');
+      document.getElementById('dataBasePainel').textContent = formatarDataBR(DATA_BASE_STR);
+      await carregarCertidoes();
+    }
+
+    async function carregarCertidoes() {
+      if (!currentUser) return;
+      const [{ data: registros, error }, { data: alertas, error: erroAlertas }] = await Promise.all([
+        supabaseClient.from('certidoes').select('*').order('data_vencimento', { ascending: true }),
+        supabaseClient.from('alertas_certidoes').select('certidao_id, marco_dias, status')
+      ]);
+      if (error) {
+        mostrarToast(`Não foi possível carregar as certidões: ${error.message}`, 'error');
+        return;
+      }
+      if (erroAlertas) {
+        mostrarToast(`Não foi possível carregar os alertas: ${erroAlertas.message}`, 'error');
+      }
+      alertasPorCertidao = new Map();
+      (alertas || []).forEach((a) => {
+        if (!alertasPorCertidao.has(a.certidao_id)) alertasPorCertidao.set(a.certidao_id, {});
+        alertasPorCertidao.get(a.certidao_id)[a.marco_dias] = a.status;
+      });
+      certidoes = (registros || []).map((r) => {
+        const a = alertasPorCertidao.get(r.id) || {};
+        return {
+          id: r.id,
+          cliente: r.cliente,
+          matricula: r.matricula,
+          cartorio: r.cartorio,
+          dataEmissao: r.data_emissao,
+          trecho: r.trecho || '',
+          arquivoPath: r.arquivo_path,
+          arquivoNome: r.arquivo_nome,
+          alerta7d: a[7] || null,
+          alerta3d: a[3] || null,
+          alerta1d: a[1] || null
+        };
+      });
+      renderizarTabela();
+    }
+
+    function escaparHtml(valor) {
+      return String(valor ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+    }
+
+    function parseDataLocal(isoStr) {
+      const [ano, mes, dia] = isoStr.split('-').map(Number);
+      return new Date(ano, mes - 1, dia);
+    }
+
+    function formatarDataBR(isoStr) {
+      const data = parseDataLocal(isoStr);
+      return data.toLocaleDateString('pt-BR');
+    }
+
+    function adicionarDias(isoStr, dias) {
+      const data = parseDataLocal(isoStr);
+      data.setDate(data.getDate() + dias);
+      const ano = data.getFullYear();
+      const mes = String(data.getMonth() + 1).padStart(2, '0');
+      const dia = String(data.getDate()).padStart(2, '0');
+      return `${ano}-${mes}-${dia}`;
+    }
+
+    function calcularDiasRestantes(dataEmissaoIso) {
+      const dataVencimentoIso = adicionarDias(dataEmissaoIso, 30);
+      const hoje = parseDataLocal(dataHojeISO());
+      const vencimento = parseDataLocal(dataVencimentoIso);
+      const diffMs = vencimento - hoje;
+      return Math.round(diffMs / (1000 * 60 * 60 * 24));
+    }
+
+    // Os dados são carregados exclusivamente do banco após autenticação.
+    let filtroStatusAtual = 'todas';
+
+    function obterCategoriaStatus(diasRestantes) {
+      if (diasRestantes <= 0) return 'vencida';
+      if (diasRestantes <= 7) return 'atencao';
+      return 'vigente';
+    }
+
+    function setFiltroStatus(status) {
+      filtroStatusAtual = status;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.filter === status) {
+          btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+          btn.classList.remove('text-slate-600');
+        } else {
+          btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+          btn.classList.add('text-slate-600');
+        }
+      });
+      renderizarTabela();
+    }
+
+    function atualizarKPIs() {
+      let total = certidoes.length;
+      let vigentes = 0;
+      let atencao = 0;
+      let vencidas = 0;
+
+      certidoes.forEach(c => {
+        const dias = calcularDiasRestantes(c.dataEmissao);
+        const cat = obterCategoriaStatus(dias);
+        if (cat === 'vigente') vigentes++;
+        else if (cat === 'atencao') atencao++;
+        else vencidas++;
+      });
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiVigentes').textContent = vigentes;
+      document.getElementById('kpiAtencao').textContent = atencao;
+      document.getElementById('kpiVencidas').textContent = vencidas;
+    }
+
+    function renderizarTabela() {
+      const tbody = document.getElementById('tabelaCertidoes');
+      const emptyState = document.getElementById('emptyState');
+      const termoBusca = document.getElementById('inputBusca').value.toLowerCase().trim();
+
+      atualizarKPIs();
+
+      const filtradas = certidoes
+        .map(c => {
+          const diasRestantes = calcularDiasRestantes(c.dataEmissao);
+          const dataVencimento = adicionarDias(c.dataEmissao, 30);
+          const categoria = obterCategoriaStatus(diasRestantes);
+          return { ...c, diasRestantes, dataVencimento, categoria };
+        })
+        .filter(item => {
+          const matchStatus = filtroStatusAtual === 'todas' || item.categoria === filtroStatusAtual;
+          const matchTexto =
+            item.cliente.toLowerCase().includes(termoBusca) ||
+            item.matricula.toLowerCase().includes(termoBusca) ||
+            item.cartorio.toLowerCase().includes(termoBusca);
+          return matchStatus && matchTexto;
+        })
+        // Ordena das mais urgentes para as mais distantes
+        .sort((a, b) => a.diasRestantes - b.diasRestantes);
+
+      if (filtradas.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      tbody.innerHTML = filtradas.map(item => {
+        // Configuração visual do prazo
+        let badgeHtml = '';
+        let barColor = '';
+        let percentualBarra = Math.max(0, Math.min(100, (item.diasRestantes / 30) * 100));
+
+        if (item.categoria === 'vencida') {
+          const diasAtraso = Math.abs(item.diasRestantes);
+          badgeHtml = `<span class="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">Vencida há ${diasAtraso}d</span>`;
+          barColor = 'bg-rose-500';
+          percentualBarra = 100;
+        } else if (item.categoria === 'atencao') {
+          const labelDia = item.diasRestantes === 1 ? 'Vence amanhã (1d)' : `Faltam ${item.diasRestantes} dias`;
+          badgeHtml = `<span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">${labelDia}</span>`;
+          barColor = 'bg-amber-500';
+        } else {
+          badgeHtml = `<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">Faltam ${item.diasRestantes} dias</span>`;
+          barColor = 'bg-emerald-500';
+        }
+
+        // Ícones da Régua de Alertas (7d, 3d, 1d)
+        const renderBadgeAlerta = (status, label) => {
+          if (status === 'enviado') return `<span title="Alerta de ${label} enviado" class="inline-flex items-center gap-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md"><i data-lucide="check" class="w-3 h-3"></i>${label}</span>`;
+          if (status === 'pendente') return `<span title="Alerta de ${label} cadastrado no painel" class="inline-flex items-center text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-100 px-2 py-0.5 rounded-md">${label}</span>`;
+          return `<span title="Alerta de ${label} não cadastrado" class="inline-flex items-center text-[11px] font-medium bg-slate-100 text-slate-400 px-2 py-0.5 rounded-md">${label}</span>`;
+        };
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-4 px-5">
+              <p class="font-semibold text-slate-900">${escaparHtml(item.cliente)}</p>
+              <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">${item.arquivoPath ? "Documento privado anexado" : "Sem arquivo anexado"}</p>
+            </td>
+            <td class="py-4 px-4">
+              <span class="inline-flex items-center gap-1 font-mono text-xs font-semibold bg-slate-100 text-slate-800 px-2 py-0.5 rounded">
+                Mat. ${escaparHtml(item.matricula)}
+              </span>
+              <p class="text-xs text-slate-500 mt-1">${escaparHtml(item.cartorio)}</p>
+            </td>
+            <td class="py-4 px-4 text-slate-600 font-medium">
+              ${formatarDataBR(item.dataEmissao)}
+            </td>
+            <td class="py-4 px-4 font-semibold text-slate-900">
+              ${formatarDataBR(item.dataVencimento)}
+            </td>
+            <td class="py-4 px-4">
+              <div class="space-y-1.5">
+                ${badgeHtml}
+                <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                  <div class="${barColor} h-full rounded-full transition-all duration-300" style="width: ${percentualBarra}%"></div>
+                </div>
+              </div>
+            </td>
+            <td class="py-4 px-4">
+              <div class="flex items-center gap-1.5">
+                ${renderBadgeAlerta(item.alerta7d, '7d')}
+                ${renderBadgeAlerta(item.alerta3d, '3d')}
+                ${renderBadgeAlerta(item.alerta1d, '1d')}
+              </div>
+            </td>
+            <td class="py-4 px-5 text-right">
+              <div class="inline-flex items-center justify-end gap-1">
+                <button
+                  onclick="verDetalhes(${item.id})"
+                  title="Ver detalhes da certidão"
+                  class="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition cursor-pointer"
+                >
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+                <button
+                  onclick="dispararLembreteManual(${item.id})"
+                  title="Ver vencimento e canais de notificação ainda não conectados"
+                  class="p-2 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition cursor-pointer"
+                >
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+                <button
+                  onclick="excluirCertidao(${item.id})"
+                  title="Remover registro"
+                  class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                >
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // FUNÇÕES DO MODAL DE UPLOAD E CONFERÊNCIA DO DOCUMENTO
+    // =========================================================================
+    let ultimoTrechoLido = '';
+
+    function abrirModalUpload() {
+      document.getElementById('formNovaCertidao').reset();
+      document.getElementById('textoVencimentoCalculado').textContent = '--/--/----';
+      document.getElementById('boxEvidenciaIa').classList.add('hidden');
+      document.getElementById('badgeStatusIa').classList.add('hidden');
+      document.getElementById('docPlaceholder').classList.remove('hidden');
+      document.getElementById('docSimuladoTexto').classList.add('hidden');
+      document.getElementById('docRealIframe').classList.add('hidden');
+      ultimoTrechoLido = '';
+      arquivoSelecionado = null;
+      document.getElementById('arquivoPdfInput').value = '';
+
+      document.getElementById('modalUpload').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function fecharModalUpload() {
+      document.getElementById('modalUpload').classList.add('hidden');
+    }
+
+    function recalcularVencimentoModal() {
+      const dataEmissao = document.getElementById('campoDataEmissao').value;
+      if (!dataEmissao) return;
+      const vencimento = adicionarDias(dataEmissao, 30);
+      document.getElementById('textoVencimentoCalculado').textContent = formatarDataBR(vencimento);
+    }
+
+    function carregarCertidaoExemplo() {
+      const scanner = document.getElementById('scannerOverlay');
+      document.getElementById('docPlaceholder').classList.add('hidden');
+      document.getElementById('docRealIframe').classList.add('hidden');
+      document.getElementById('docSimuladoTexto').classList.remove('hidden');
+      scanner.classList.remove('hidden');
+
+      setTimeout(() => {
+        scanner.classList.add('hidden');
+        document.getElementById('campoCliente').value = 'Carlos Eduardo Mendes — Escritura Compra e Venda';
+        document.getElementById('campoMatricula').value = '84.312';
+        document.getElementById('campoCartorio').value = '2º Registro de Imóveis - Teresina/PI';
+        document.getElementById('campoDataEmissao').value = '2026-11-15';
+        recalcularVencimentoModal();
+
+        ultimoTrechoLido = 'Teresina/PI, emitida aos quinze dias do mês de novembro de dois mil e vinte e seis.';
+        document.getElementById('textoTrechoIa').textContent = `"${ultimoTrechoLido}"`;
+        document.getElementById('boxEvidenciaIa').classList.remove('hidden');
+        document.getElementById('badgeStatusIa').classList.remove('hidden');
+
+        mostrarToast('Exemplo preenchido para demonstração. Nenhuma leitura por IA foi executada.', 'info');
+      }, 1100);
+    }
+
+    function processarArquivoUsuario(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const tiposPermitidos = ['application/pdf', 'image/jpeg', 'image/png'];
+      if (!tiposPermitidos.includes(file.type)) {
+        mostrarToast('Formato não permitido. Envie PDF, JPG ou PNG.', 'error');
+        event.target.value = '';
+        return;
+      }
+      if (file.size > 20 * 1024 * 1024) {
+        mostrarToast('O arquivo excede o limite de 20 MB.', 'error');
+        event.target.value = '';
+        return;
+      }
+      arquivoSelecionado = file;
+      const iframe = document.getElementById('docRealIframe');
+      document.getElementById('docPlaceholder').classList.add('hidden');
+      document.getElementById('docSimuladoTexto').classList.add('hidden');
+      iframe.src = URL.createObjectURL(file);
+      iframe.classList.remove('hidden');
+      document.getElementById('scannerOverlay').classList.add('hidden');
+      const nomeLimpo = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+      if (!document.getElementById('campoCliente').value.trim()) {
+        document.getElementById('campoCliente').value = nomeLimpo;
+      }
+      ultimoTrechoLido = '';
+      document.getElementById('badgeStatusIa').classList.add('hidden');
+      document.getElementById('boxEvidenciaIa').classList.add('hidden');
+      mostrarToast('Arquivo anexado para conferência. A leitura OCR/IA ainda não está integrada; preencha os dados manualmente.', 'info');
+    }
+
+    async function salvarNovaCertidao(event) {
+      event.preventDefault();
+      if (!currentUser) {
+        mostrarToast('Entre na sua conta para salvar uma certidão.', 'error');
+        return;
+      }
+      const cliente = document.getElementById('campoCliente').value.trim();
+      const matricula = document.getElementById('campoMatricula').value.trim();
+      const cartorio = document.getElementById('campoCartorio').value.trim();
+      const dataEmissao = document.getElementById('campoDataEmissao').value;
+      if (!cliente || !matricula || !cartorio || !dataEmissao) {
+        mostrarToast('Preencha todos os campos obrigatórios.', 'error');
+        return;
+      }
+
+      const botao = document.querySelector('#formNovaCertidao button[type="submit"]');
+      botao.disabled = true;
+      const textoBotao = botao.innerHTML;
+      botao.textContent = 'Salvando no banco...';
+      let arquivoPath = null;
+      try {
+        const novoId = crypto.randomUUID();
+        if (arquivoSelecionado) {
+          const nomeSeguro = arquivoSelecionado.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100);
+          arquivoPath = `${currentUser.id}/${novoId}/${nomeSeguro}`;
+          const { error: erroUpload } = await supabaseClient.storage
+            .from('certidoes-pdf')
+            .upload(arquivoPath, arquivoSelecionado, { contentType: arquivoSelecionado.type, upsert: false });
+          if (erroUpload) throw erroUpload;
+        }
+
+        const { data: registro, error } = await supabaseClient.from('certidoes').insert({
+          id: novoId,
+          user_id: currentUser.id,
+          cliente,
+          matricula,
+          cartorio,
+          data_emissao: dataEmissao,
+          trecho: ultimoTrechoLido || `Data de emissão conferida manualmente: ${formatarDataBR(dataEmissao)}.`,
+          arquivo_path: arquivoPath,
+          arquivo_nome: arquivoSelecionado ? arquivoSelecionado.name : null,
+          arquivo_mime: arquivoSelecionado ? arquivoSelecionado.type : null
+        }).select().single();
+        if (error) throw error;
+
+        const marcos = [7, 3, 1].map((dias) => {
+          const diaAlerta = adicionarDias(dataEmissao, 30 - dias);
+          const horario = new Date(`${diaAlerta}T08:00:00`);
+          return {
+            user_id: currentUser.id,
+            certidao_id: registro.id,
+            marco_dias: dias,
+            canal: 'painel',
+            status: 'pendente',
+            agendado_para: horario.toISOString()
+          };
+        });
+        const { error: erroAlertas } = await supabaseClient.from('alertas_certidoes').insert(marcos);
+        fecharModalUpload();
+        await carregarCertidoes();
+        if (erroAlertas) {
+          mostrarToast(`Certidão salva, mas não foi possível gravar todos os alertas: ${erroAlertas.message}`, 'error');
+        } else {
+          mostrarToast(`Certidão da matrícula ${matricula} salva no banco. PDF ${arquivoPath ? 'armazenado em área privada' : 'não anexado'}.`, 'success');
+        }
+      } catch (erro) {
+        if (arquivoPath) {
+          await supabaseClient.storage.from('certidoes-pdf').remove([arquivoPath]);
+        }
+        mostrarToast(`Não foi possível salvar a certidão: ${erro.message || erro}`, 'error');
+      } finally {
+        botao.disabled = false;
+        botao.innerHTML = textoBotao;
+      }
+    }
+
+    // =========================================================================
+    // SIMULAÇÃO DE ROTINA DE ALERTAS (CRON JOB) E AÇÕES DA TABELA
+    // =========================================================================
+    function simularCronAlertas() {
+      const logContainer = document.getElementById('cronLogContainer');
+      const elegiveis = certidoes
+        .map((c) => ({ ...c, dias: calcularDiasRestantes(c.dataEmissao) }))
+        .filter((c) => c.dias > 0 && c.dias <= 7)
+        .sort((a, b) => a.dias - b.dias);
+
+      if (elegiveis.length === 0) {
+        logContainer.innerHTML = `<div class="p-4 bg-slate-50 rounded-xl text-center text-slate-600 text-sm">Nenhuma certidão vence nos próximos 7 dias.</div>`;
+      } else {
+        logContainer.innerHTML = elegiveis.map((c) => `
+          <div class="p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl flex items-start gap-3">
+            <div class="p-2 bg-amber-100 text-amber-700 rounded-lg mt-0.5"><i data-lucide="clock-alert" class="w-4 h-4"></i></div>
+            <div class="flex-1 text-xs">
+              <div class="flex items-center justify-between gap-2"><span class="font-bold text-slate-900">${escaparHtml(c.cliente)}</span><span class="font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">${c.dias} dia(s)</span></div>
+              <p class="text-slate-700 mt-1">Matrícula ${escaparHtml(c.matricula)} · vencimento ${formatarDataBR(adicionarDias(c.dataEmissao, 30))}</p>
+              <p class="text-slate-500 mt-1">Prévia do painel. O envio por WhatsApp/e-mail ainda não está integrado.</p>
